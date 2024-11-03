@@ -1,0 +1,25 @@
+name: nanocurrent
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+  - numpy
+  - seaborn
+  - pyyaml
+  - scikit-learn
+  - matplotlib
+  - pip
+  - setuptools
+  - build
+  - pyabf
+  - lightning
+  - pandas
+  - scipy
+  - torch
+  - tqdm
+  - dash
+  - plotly
+  - pip:
+      - botorch
+      - quantecon
+      - pyinstaller
