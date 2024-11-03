@@ -11,15 +11,13 @@ dependencies:
   - pip
   - setuptools
   - build
-  - pyabf
   - lightning
   - pandas
   - scipy
-  - torch
   - tqdm
   - dash
   - plotly
   - pip:
-      - botorch
       - quantecon
       - pyinstaller
+      - pyabf
