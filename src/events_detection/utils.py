@@ -4,6 +4,41 @@ import matplotlib.pyplot as plt
 import pyabf
 from sklearn.mixture import GaussianMixture
 import pandas as pd
+from tqdm import tqdm
+
+def binary_filter(data, cutoff, width):
+    """
+    Perform a rolling ball operation on the data to pick out the events
+    
+    Parameters:
+    data (list or np.array): The input data.
+    cutoff (float): The cutoff value.
+    width (int): The width of the rolling window.
+    
+    Returns:
+    list: A list of boolean values indicating whether all values within the window are below the cutoff.
+    """
+    data = np.array(data)
+    result = []
+    n = data.shape[0]
+    
+    # Iterate over the data with a sliding window
+    for i in tqdm(range(n), desc="Processing"):
+        # Define the window range
+        start = i
+        end = min(i + width, n)
+        
+        # Check if all values in the window are below the cutoff
+        if np.all(data[start:end] < cutoff):
+            result.append(True)
+        else:
+            result.append(False)
+    
+    # Pad the end with False values if necessary
+    if len(result) < n:
+        result.extend([False] * (n - len(result)))
+    
+    return np.array(result)
 
 
 def bessel_filter(signal_data, sample_rate, cutoff_freq, filter_order=8):
@@ -27,28 +62,57 @@ def bessel_filter(signal_data, sample_rate, cutoff_freq, filter_order=8):
     
     return filtered_signal
 
-def plot_histogram(data, bins=1000, xlim=(-20, 250), ylim=(0, 10000000)):
+def plot_histogram(
+        data,
+        bins=1000,
+        xlim=(-20, 250),
+        ylim=(0, 10000000),
+        xlabel = 'Clamp Current (pA)',
+        ylabel = 'Count',
+        title="Histogram"):
     plt.hist(data, bins=bins)
-    plt.xlabel("Clamp Current (pA)")
-    plt.ylabel('Count')
+    plt.xlabel(xlabel)
+    plt.ylabel(ylabel)
     plt.xlim(xlim)
     plt.ylim(ylim)
-    plt.title("Histogram")
+    plt.title(title)
     plt.show()
 
-def conbine_abfs(abf_files):
+def conbine_abfs(abf_files_dict:dict):
+    '''
+        take the dictionary of abf files and return the combined current, voltage and time and labels
+        return the combined data as a dictionary
+    '''
+
     all_current_pA = []
     all_voltage_mV = []
-    for abf_file in abf_files:
-        abf = pyabf.ABF(abf_file)
-        current_pA = abf.sweepY
-        volt_mV = abf.sweepC
-        all_current_pA.extend(current_pA)
-        all_voltage_mV.extend(volt_mV)
+    all_identities = []
+    for abf_files in abf_files_dict:
+        print(abf_files)
+        for abf_file in abf_files_dict[abf_files]:
+            print(f"Loding: {abf_file}")
+            abf = pyabf.ABF(abf_file)
+            current_pA = abf.sweepY
+            volt_mV = abf.sweepC
+            identity = np.array(abf_files)
+            # label the identity of the data
+            identity = np.repeat(identity, current_pA.shape[0])
+            all_current_pA.extend(current_pA)
+            all_voltage_mV.extend(volt_mV)
+            all_identities.extend(identity)
     all_current_pA = np.array(all_current_pA)
     all_voltage_mV = np.array(all_voltage_mV)
     all_time_ms = np.arange(all_current_pA.shape[0]) * (1/abf.dataRate*1000)
-    return all_current_pA, all_voltage_mV, all_time_ms, abf.dataRate
+    all_identities = np.array(all_identities)
+    extracted_data = {
+        'current_pA':all_current_pA,
+        'voltage_mV':all_voltage_mV,
+        'time_ms':all_time_ms,
+        'identities':all_identities,
+        'sampling_rate':abf.dataRate
+    }
+    return extracted_data
+
 
 def fit_gaussian(data, n_components=1,filter=True,xlim=(-20, 250)):
     # keep the data between 150 to 250
@@ -81,6 +145,83 @@ def fit_gaussian(data, n_components=1,filter=True,xlim=(-20, 250)):
     print(means)
     print(gmm.covariances_)
     return means.max()
+
+def counting_event_time(boolean_sequence, time_array):
+    """
+    Calculate the distribution of the lengths of consecutive True values and their corresponding time intervals.
+    
+    Parameters:
+    boolean_array (np.array): An array of boolean values.
+    time_array (np.array): An array of time values corresponding to the boolean array.
+    
+    Returns:
+    list: A list of lengths of consecutive True values.
+    list: A list of time intervals corresponding to the lengths.
+    """
+    start_end_times = []
+    time_intervals = []
+    is_previous_true = False
+    
+    for i in range(boolean_sequence.shape[0]):
+        if boolean_sequence[i] and (not is_previous_true):
+            # Start a new event
+            start_time = time_array[i]
+            start_idx = i
+            is_previous_true = True
+            continue
+        if (not boolean_sequence[i]) and is_previous_true:
+            # End the current event
+            end_time = time_array[i]
+            end_idx = i 
+            time_intervals.append(end_time - start_time)
+            start_end_times.append((start_idx, end_idx,end_time - start_time))
+            is_previous_true = False
+        
+
+    return start_end_times, time_intervals
+
+def plot_time_distribution(boolean_array, time_array, lower_cutoff = 1, top_percentile = 0.95):
+    """
+    Plot the distribution of the lengths of consecutive True values and their corresponding time intervals.
+    
+    Parameters:
+    boolean_array (np.array): An array of boolean values.
+    time_array (np.array): An array of time values corresponding to the boolean array.
+    """
+    start_end, time_intervals = counting_event_time(boolean_array, time_array)
+    time_intervals = np.array(time_intervals)
+    
+    # Print the number of events
+    print('The number of events (including spikes) is:', time_intervals.shape[0])  
+    time_intervals = time_intervals[time_intervals > lower_cutoff]
+    # rank the time intervals and find the 95% percentile
+    time_intervals = np.sort(time_intervals)
+    print(f'The {top_percentile}% percentile of the time intervals is {time_intervals[int(time_intervals.shape[0]*top_percentile)].round(2)} ms')
+    upper_cutoff = time_intervals[int(time_intervals.shape[0]*top_percentile)].round(2)
+    # Remove values that are too large
+
+    time_intervals = time_intervals[time_intervals < upper_cutoff]
+    print(f'The number of events more than {lower_cutoff} ms and lower than {upper_cutoff} ms is:', time_intervals.shape[0])
+    log_time_intervals = np.log10(time_intervals)
+
+    # Create a Plotly figure
+    fig = go.Figure()
+    
+    # Add the histogram plot for time intervals
+    fig.add_trace(go.Histogram(x=time_intervals, nbinsx=500, name='Histogram'))
+
+    # Update layout to set background to white, set axis titles, and add a title
+    fig.update_layout(
+        title="Duration Distribution of Events after Filtering",
+        xaxis_title="t (ms)",
+        yaxis_title="Count"
+    )
+    
+    # Show the plot
+    fig.show()
+    start_end = np.array(start_end, dtype=np.float64)
+    return start_end
+
 
 def pick_up_events(start_end_filtered, unfiltered_signal):
     # create a pandas dataframe contains start,end, average current, RMSD, and the raw data as the column name
