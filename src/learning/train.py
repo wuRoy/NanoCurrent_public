@@ -20,7 +20,7 @@ def train_vae(model, dataloader, epochs=10, learning_rate=1e-3):
             data = data.to(device)
             optimizer.zero_grad()
             recon_batch, mu, logvar = model(data)
-            loss = model.loss_function(recon_batch, data, mu, logvar)
+            loss = model.vae_loss(recon_batch, data, mu, logvar)
             loss.backward()
             train_loss += loss.item()
             optimizer.step()

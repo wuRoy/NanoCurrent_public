@@ -10,6 +10,9 @@ src/events_detection/pickup_events.py
 src/events_detection/utils.py
 src/learning/__init__.py
 src/learning/autoencoder.py
+src/learning/data.py
+src/learning/predict.py
+src/learning/train.py
 src/learning/utils.py
 src/utils/__init__.py
 src/utils/visualization.py
