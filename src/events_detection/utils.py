@@ -5,6 +5,7 @@ import pyabf
 from sklearn.mixture import GaussianMixture
 import pandas as pd
 from tqdm import tqdm
+import plotly.graph_objects as go
 
 def binary_filter(data, cutoff, width):
     """
@@ -90,7 +91,7 @@ def conbine_abfs(abf_files_dict:dict):
     for abf_files in abf_files_dict:
         print(abf_files)
         for abf_file in abf_files_dict[abf_files]:
-            print(f"Loding: {abf_file}")
+            print(f"Loading: {abf_file}")
             abf = pyabf.ABF(abf_file)
             current_pA = abf.sweepY
             volt_mV = abf.sweepC
@@ -142,8 +143,8 @@ def fit_gaussian(data, n_components=1,filter=True,xlim=(-20, 250)):
     means = gmm.means_
     # remove means with value higher than 250
     means = means[means < 250]
-    print(means)
-    print(gmm.covariances_)
+    #print(means)
+    #print(gmm.covariances_)
     return means.max()
 
 def counting_event_time(boolean_sequence, time_array):
@@ -180,7 +181,7 @@ def counting_event_time(boolean_sequence, time_array):
 
     return start_end_times, time_intervals
 
-def plot_time_distribution(boolean_array, time_array, lower_cutoff = 1, top_percentile = 0.95):
+def summarize_time_distribution(boolean_array, time_array, lower_cutoff = 1, top_percentile = 0.95):
     """
     Plot the distribution of the lengths of consecutive True values and their corresponding time intervals.
     
@@ -223,7 +224,7 @@ def plot_time_distribution(boolean_array, time_array, lower_cutoff = 1, top_perc
     return start_end
 
 
-def pick_up_events(start_end_filtered, unfiltered_signal):
+def pick_up_events(start_end_filtered, unfiltered_signal, identities):
     # create a pandas dataframe contains start,end, average current, RMSD, and the raw data as the column name
     data = []
     for i in range(start_end_filtered.shape[0]):
@@ -233,11 +234,12 @@ def pick_up_events(start_end_filtered, unfiltered_signal):
         interval = end_idx - start_idx
         start_point = start_idx-int(0.2*interval)
         end_point = end_idx+int(0.2*interval)
+        idendity = identities[start_idx+10]
         signal_to_show = unfiltered_signal[start_point:end_point]
         signal_to_analyze = unfiltered_signal[start_idx:end_idx]
         if_bi_level = bi_level_detector(signal_to_analyze)
-        data.append([start_idx, end_idx, length, np.mean(signal_to_analyze), np.std(signal_to_analyze), signal_to_show, signal_to_analyze, if_bi_level])
-    df = pd.DataFrame(data, columns=['start_idx','end_idx','length','mean','std','data_to_show','data_to_analyze','if_bi_level'])
+        data.append([start_idx, end_idx, length, np.mean(signal_to_analyze), np.std(signal_to_analyze), signal_to_show, signal_to_analyze, if_bi_level, idendity])
+    df = pd.DataFrame(data, columns=['start_idx','end_idx','length','mean','std','data_to_show','data_to_analyze','if_bi_level','identity'])
     return df
 
 def bi_level_detector(data, threshold=5):

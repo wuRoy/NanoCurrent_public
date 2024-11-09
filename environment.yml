@@ -17,7 +17,9 @@ dependencies:
   - tqdm
   - dash
   - plotly
+  - nbformat
   - pip:
       - quantecon
       - pyinstaller
       - pyabf
+      - optuna
