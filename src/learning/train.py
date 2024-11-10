@@ -4,9 +4,9 @@ from torch.utils.data import DataLoader
 
 def train_vae(model, dataloader, epochs=10, learning_rate=1e-3):
     # fix random seeds for reproducibility
-    torch.manual_seed(0)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    torch.manual_seed(42)
+    torch.cuda.manual_seed(42)
+    torch.cuda.manual_seed_all(42)
     
     # Move model to GPU if available
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

@@ -41,7 +41,7 @@ def pick_paddling(df: pd.DataFrame, denoise = False, sampling_rate=50000, lower_
 
     return df
 
-def batch_processing(abfs: dict, filtering_freq=4000, threshold=175):
+def batch_processing(abfs: dict, filtering_freq=4000, threshold=175, return_filtered_signal=False):
 
     extracted_data = conbine_abfs(abfs)
     print(extracted_data['current_pA'].shape)
@@ -70,9 +70,13 @@ def batch_processing(abfs: dict, filtering_freq=4000, threshold=175):
     print(f'The open pore current is {openpore_current}')
     # Pick up the datapoints that are below the threshold
     boolean_sequence = binary_filter(lowpass_filtered_signal, cutoff=threshold, width=2)
+    filtered_residue = bessel_filter(residual_current_pA, extracted_data['sampling_rate'], 4000)
     # Plot the distribution of the lengths of consecutive True values and their corresponding time intervals
     start_end_filtered = summarize_time_distribution(boolean_sequence, extracted_data['time_ms'])
     # Summarize the events as a dataframe
-    events = pick_up_events(start_end_filtered, residual_current_pA, extracted_data['identities'])
+    if return_filtered_signal:
+        events = pick_up_events(start_end_filtered, filtered_residue, extracted_data['identities'])
+    else:
+        events = pick_up_events(start_end_filtered, residual_current_pA, extracted_data['identities'])
     # todo: change the way to calculate the open pore current
     return events
