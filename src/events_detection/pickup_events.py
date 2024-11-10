@@ -35,7 +35,7 @@ def pick_paddling(df: pd.DataFrame, denoise = False, sampling_rate=50000, lower_
         for i in range(len(data_to_analyze)):
             data_to_analyze[i] = gaussian_filter1d(data_to_analyze[i], sigma=1)
     # paddle 0 to the data to make them the same length
-    data_to_analyze = [np.pad(data, (0, int((sampling_rate/1000)*upper_cutoff)-len(data)), 'constant', constant_values=0) for data in data_to_analyze]
+    data_to_analyze = [np.pad(data, (0, int((sampling_rate/1000)*upper_cutoff)-len(data)), 'constant', constant_values=1) for data in data_to_analyze]
 
     df['data_to_analyze'] = data_to_analyze
 
