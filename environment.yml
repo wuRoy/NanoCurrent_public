@@ -1,25 +1,23 @@
 name: nanocurrent
 channels:
+  - conda-forge
   - defaults
 dependencies:
   - python=3.10
   - numpy
-  - seaborn
-  - pyyaml
+  - scipy
   - scikit-learn
+  - pandas
   - matplotlib
+  - plotly
   - pip
   - setuptools
-  - build
+  # Notebook example
+  - jupyter
+  - notebook
+  - openpyxl
+  # Optional: experimental VAE module (nanocurrent.learning)
+  - pytorch
   - lightning
-  - pandas
-  - scipy
-  - tqdm
-  - dash
-  - plotly
-  - nbformat
   - pip:
-      - quantecon
-      - pyinstaller
       - pyabf
-      - optuna

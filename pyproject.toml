@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanocurrent"
+version = "0.1.0"
+description = "Nanopore ionic-current signal analysis: event detection and dwell-time kinetics."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "pandas",
+    "matplotlib",
+    "plotly",
+    "pyabf",
+    "ipython",
+]
+
+[project.optional-dependencies]
+# Experimental VAE module (nanocurrent.learning); not required by the C8 pipeline.
+learning = ["torch", "pytorch-lightning"]
+# For running the example notebook.
+notebooks = ["jupyter", "notebook", "openpyxl"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,7 +1,0 @@
-hidden_dims: !!python/tuple
-- 32
-- 64
-input_channels: 1
-input_length: 128
-latent_dim: 16
-lr: 0.001
